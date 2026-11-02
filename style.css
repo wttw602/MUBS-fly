@@ -1,0 +1,442 @@
+/* =========================================================
+   FLY!! 特設ページ
+   キービジュアル(青・白・黄 / 白ベタ・中抜き・黄ベタの3段)準拠。
+   題字「FLY!!」だけ Archivo、ほかは Noto Sans JP。
+   ========================================================= */
+:root {
+  --blue: #2f7fe4;
+  --blue-deep: #1d58b8;
+  --navy: #0e2a5c;
+  --yellow: #ffc400;
+  --white: #fff;
+  --hazard: #111a2e;
+
+  --bg: #ffffff;
+  --bg-alt: #f0f5fd;
+  --ink: #14203a;
+  --muted: #5a6783;
+  --line: #d9e3f3;
+
+  --font-kv: "Archivo", "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  --font-jp: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, system-ui, sans-serif;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; color-scheme: light; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-jp); line-height: 1.8; font-size: 16px;
+  overflow-x: hidden; font-feature-settings: "palt"; letter-spacing: .02em;
+  -webkit-font-smoothing: antialiased;
+}
+body.menu-open { overflow: hidden; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+img { max-width: 100%; display: block; }
+[hidden] { display: none !important; }
+::selection { background: var(--yellow); color: var(--navy); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+mark { background: var(--yellow); color: #1a1a1a; padding: 0 .2em; border-radius: 2px; font-weight: 700; }
+.wrap { width: min(100% - 40px, 1040px); margin-inline: auto; }
+
+/* ───────── スクロール進捗バー ───────── */
+.progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; pointer-events: none; }
+.progress i { display: block; height: 100%; background: var(--yellow); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+
+/* ───────── ヘッダー(固定。スクロールすると青い帯になる) ───────── */
+.site-header {
+  position: fixed; z-index: 50; inset: 0 0 auto 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 24px; color: var(--white);
+  transition: padding .35s var(--ease), background-color .35s, box-shadow .35s;
+  /* transform を使うと中の全画面メニュー(position: fixed)がヘッダー内に閉じ込められるので opacity だけ */
+  animation: fadeIn .8s .1s ease both;
+}
+.site-header.scrolled { background: rgba(47, 127, 228, .96); padding-block: 10px; box-shadow: 0 3px 0 rgba(14, 42, 92, .25); }
+.brand { position: relative; z-index: 2; text-decoration: none; font-weight: 700; font-size: clamp(14px, 4vw, 19px); line-height: 1.45; letter-spacing: .06em; transition: font-size .35s var(--ease); }
+.scrolled .brand { font-size: clamp(13px, 3.6vw, 15px); }
+.brand em { font-style: normal; color: var(--yellow); }
+.brand { display: flex; align-items: center; gap: .6em; }
+.brand .logo { width: 2.5em; height: 2.5em; flex: none; }
+
+.nav { display: flex; align-items: center; gap: 26px; font-weight: 900; font-size: 12.5px; letter-spacing: .14em; }
+.nav a { position: relative; text-decoration: none; padding: 6px 0; }
+.nav a:not(.nav-cta)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--yellow);
+  transform: scaleX(0); transform-origin: right; transition: transform .35s var(--ease);
+}
+.nav a:hover::after, .nav a.is-current::after { transform: scaleX(1); transform-origin: left; }
+.nav a.is-current { color: var(--yellow); }
+.nav .nav-cta { background: var(--yellow); color: var(--navy); padding: 8px 18px; border-radius: 999px; letter-spacing: .08em; transition: transform .2s var(--ease), box-shadow .2s; }
+.nav .nav-cta { box-shadow: 3px 3px 0 var(--navy); }
+.nav .nav-cta:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+.menu-btn { display: none; }
+
+@media (max-width: 860px) {
+  .menu-btn {
+    position: relative; z-index: 2;
+    display: grid; place-content: center; gap: 6px;
+    width: 46px; height: 46px; padding: 0; background: transparent; border: 0; cursor: pointer; color: inherit;
+  }
+  .menu-btn i { display: block; width: 26px; height: 3px; background: currentColor; border-radius: 2px; transition: transform .35s var(--ease), opacity .2s; }
+  .menu-btn[aria-expanded="true"] i:nth-child(2) { transform: translateY(9px) rotate(45deg); }
+  .menu-btn[aria-expanded="true"] i:nth-child(3) { opacity: 0; }
+  .menu-btn[aria-expanded="true"] i:nth-child(4) { transform: translateY(-9px) rotate(-45deg); }
+
+  /* 全画面メニュー */
+  .nav {
+    position: fixed; inset: 0; z-index: 1;
+    flex-direction: column; justify-content: center; gap: 10px;
+    background: var(--blue); font-size: 26px; letter-spacing: .12em;
+    opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s;
+  }
+  .nav::before {
+    content: ""; position: absolute; right: -40px; bottom: 12%; width: 260px; height: 70px;
+    background: var(--yellow); clip-path: polygon(0 100%, 100% 0, 100% 35%, 22% 100%);
+  }
+  .nav.open { opacity: 1; visibility: visible; }
+  .nav a { opacity: 0; transform: translateY(18px); transition: opacity .45s var(--ease), transform .45s var(--ease); }
+  .nav.open a { opacity: 1; transform: none; }
+  .nav.open a:nth-child(2) { transition-delay: .05s; }
+  .nav.open a:nth-child(3) { transition-delay: .1s; }
+  .nav.open a:nth-child(4) { transition-delay: .15s; }
+  .nav.open a:nth-child(5) { transition-delay: .2s; }
+  .nav.open a:nth-child(6) { transition-delay: .25s; }
+  .nav .nav-cta { margin-top: 18px; font-size: 18px; padding: 12px 32px; }
+}
+
+/* ───────── ヒーロー ───────── */
+.hero {
+  position: relative; overflow: hidden; color: var(--white);
+  background: radial-gradient(120% 70% at 50% 0%, #3b8bf0 0%, var(--blue) 55%, #2b76db 100%);
+  padding: 130px 0 170px;
+}
+.hero-inner { position: relative; z-index: 2; width: min(100% - 40px, 1040px); margin-inline: auto; text-align: center; }
+
+/* 斜めに飛んでいく光の筋(FLY のイメージ) */
+.streaks { position: absolute; inset: -40% -25%; transform: rotate(32deg); pointer-events: none; z-index: 0; }
+.streaks i {
+  position: absolute; top: 100%; width: 2px; height: 180px; border-radius: 2px;
+  background: linear-gradient(to top, rgba(255,255,255,0), rgba(255,255,255,.3));
+  animation: streak 10s linear infinite;
+}
+.streaks i:nth-child(1) { left: 12%; animation-duration: 6.5s; animation-delay: -1s; }
+.streaks i:nth-child(2) { left: 24%; height: 120px; animation-duration: 8.5s; animation-delay: -5s; opacity: .7; }
+.streaks i:nth-child(3) { left: 37%; height: 240px; animation-duration: 7.5s; animation-delay: -3s; }
+.streaks i:nth-child(4) { left: 51%; height: 140px; animation-duration: 9s; animation-delay: -7s; opacity: .6; }
+.streaks i:nth-child(5) { left: 63%; animation-duration: 6.8s; animation-delay: -2s; }
+.streaks i:nth-child(6) { left: 76%; height: 260px; animation-duration: 8s; animation-delay: -6s; opacity: .8; }
+.streaks i:nth-child(7) { left: 88%; height: 130px; animation-duration: 7.2s; animation-delay: -4s; opacity: .6; }
+
+/* 黄色の斜めライン(端からスライドイン → ゆらゆら) */
+.deco { position: absolute; background: var(--yellow); z-index: 1; }
+.d-tl { top: 96px; left: -10px; width: 170px; height: 70px; clip-path: polygon(0 100%, 100% 0, 100% 40%, 40% 100%);
+  animation: slideL .9s .1s var(--ease-out) both; }
+.d-br1 { right: -20px; bottom: 210px; width: 300px; height: 80px; clip-path: polygon(0 100%, 100% 0, 100% 35%, 22% 100%);
+  animation: slideR .9s .25s var(--ease-out) both; }
+.d-br2 { right: -20px; bottom: 156px; width: 240px; height: 50px; clip-path: polygon(40% 100%, 100% 20%, 100% 100%);
+  animation: slideR .9s .35s var(--ease-out) both; }
+@media (max-width: 760px) {
+  .d-tl { top: 84px; width: 120px; height: 50px; }
+  .d-br1 { width: 200px; height: 56px; bottom: 190px; }
+  .d-br2 { width: 160px; height: 36px; bottom: 150px; }
+}
+
+/* 題字「FLY!!」:上の段から順にふわっと浮かび上がる */
+.kv {
+  font-family: var(--font-kv); font-stretch: 125%; font-weight: 900;
+  font-size: min(calc((100vw - 40px) / 3.25), 270px);
+  line-height: .98; letter-spacing: 0;
+  display: flex; flex-direction: column; align-items: center;
+}
+/* 前の段が出きる前に次の段が始まるよう、間隔は短め */
+.kv span { display: block; white-space: nowrap; animation: kvIn .8s var(--ease-out) both; will-change: transform, opacity; }
+.kv-solid { color: var(--white); animation-delay: .1s !important; }
+.kv-outline { color: transparent; -webkit-text-stroke: max(2px, .012em) var(--white); animation-delay: .22s !important; }
+.kv-accent { color: var(--yellow); animation-delay: .34s !important; }
+
+.countdown {
+  display: inline-flex; align-items: baseline; gap: 4px; margin-top: 30px;
+  padding: 6px 20px; border-radius: 999px;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.4);
+  font-weight: 700; font-size: .92rem; letter-spacing: .08em;
+  animation: fadeUp .6s .85s var(--ease) both;
+}
+.countdown b { font-size: 1.55rem; font-weight: 900; color: var(--yellow); line-height: 1; margin: 0 2px; letter-spacing: 0; }
+
+.hero-meta { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 26px 0 34px; font-weight: 900; }
+.hero-meta li { display: flex; align-items: center; gap: 12px; animation: fadeUp .8s var(--ease) both; }
+.hero-meta li { animation-delay: .9s; }
+.nb { display: inline-block; white-space: nowrap; }
+.hero-meta .ico { width: 28px; height: 28px; flex: none; }
+.hero-meta .num b { font-weight: 900; font-size: 2.1rem; letter-spacing: .02em; line-height: 1.2; }
+.hero-meta .num small { font-size: 1rem; margin-left: 4px; font-weight: 900; }
+.hero-meta .place { font-size: 1.1rem; }
+@media (min-width: 761px) {
+  .hero-meta { flex-direction: row; justify-content: center; gap: 0; }
+  .hero-meta li { padding: 0 30px; }
+  .hero-meta li + li { border-left: 2px solid rgba(255,255,255,.6); }
+  .hero-meta .num b { font-size: 2.7rem; }
+  .hero-meta .place { font-size: 1.25rem; }
+}
+.ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.hero-btn { animation: fadeUp .6s 1s var(--ease) both; }
+.hero-note { font-size: .82rem; opacity: .9; margin-top: 14px; animation: fadeUp .6s 1s var(--ease) both; }
+
+.scroll-cue {
+  position: absolute; z-index: 2; left: 28px; bottom: 150px;
+  display: none; flex-direction: column; align-items: center; gap: 12px;
+  text-decoration: none; font-size: 10px; font-weight: 900; letter-spacing: .3em; writing-mode: vertical-rl;
+  animation: fadeUp .6s 1.2s var(--ease) both;
+}
+.scroll-cue i { position: relative; width: 1px; height: 64px; background: rgba(255,255,255,.35); overflow: hidden; }
+.scroll-cue i::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--white); animation: cue 2s var(--ease) infinite; }
+@media (min-width: 861px) { .scroll-cue { display: flex; } }
+
+/* ───────── テロップ帯 ───────── */
+/* 縦は切らない(広い画面で傾いた帯の端が欠けないように)。横だけ切る */
+.tape { position: relative; z-index: 3; height: 150px; margin-top: -84px; overflow: visible; overflow-x: clip; pointer-events: none; }
+.tape-row { position: absolute; left: -10%; width: 120%; top: 50%; overflow: hidden; white-space: nowrap; }
+.tape-back {
+  background: var(--navy); color: var(--white); padding: 10px 0;
+  font-size: 13px; font-weight: 700; letter-spacing: .16em;
+  transform: translateY(-50%) rotate(2.6deg);
+}
+/* 手前:KEEP OUT 風。上下の虎柄は文字と一緒に流れる(script.js で継ぎ目が出ない幅にそろえる) */
+.tape-front {
+  background: var(--yellow); color: var(--hazard);
+  font-family: var(--font-kv); font-stretch: 125%; font-weight: 900; font-size: 24px; letter-spacing: .04em; line-height: 1.2;
+  transform: translateY(-50%) rotate(-3.2deg);
+  box-shadow: 0 10px 30px rgba(14, 42, 92, .2);
+}
+.tape-track { display: flex; width: max-content; animation: marquee 48s linear infinite; }
+.tape-front .tape-track { position: relative; padding: 17px 0 14px; animation-duration: 30s; animation-direction: reverse; }
+.tape-front .tape-track::before, .tape-front .tape-track::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 9px;
+  background-image: linear-gradient(135deg, var(--hazard) 25%, transparent 25%, transparent 50%, var(--hazard) 50%, var(--hazard) 75%, transparent 75%);
+  background-size: 20px 20px;
+}
+.tape-front .tape-track::before { top: 0; }
+.tape-front .tape-track::after { bottom: 0; }
+.tape-front b { font-weight: 900; padding: 0 .9em; }
+@media (max-width: 760px) {
+  .tape { height: 140px; margin-top: -80px; }
+  .tape-front { font-size: 18px; top: 40%; transform: translateY(-50%) rotate(-5deg); }
+  .tape-front .tape-track { padding: 14px 0 11px; }
+  .tape-front .tape-track::before, .tape-front .tape-track::after { height: 7px; }
+  .tape-back { font-size: 11px; top: 64%; transform: translateY(-50%) rotate(3deg); }
+}
+
+/* ───────── ボタン ───────── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--yellow); color: var(--navy); text-decoration: none; cursor: pointer;
+  font-weight: 900; font-size: 1.05rem; line-height: 1.4; letter-spacing: .04em;
+  padding: 16px 32px; border-radius: 999px; border: 2px solid var(--yellow);
+  /* ぼかさない、ずらしただけのポップな影。押すと影の分だけ沈む */
+  box-shadow: 5px 5px 0 var(--navy);
+  transition: transform .15s var(--ease), box-shadow .15s var(--ease), background-color .2s, color .2s;
+}
+.btn svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ease); }
+.btn:hover { transform: translate(2px, 2px); box-shadow: 3px 3px 0 var(--navy); }
+.btn:hover svg { transform: translateX(4px); }
+.btn:active { transform: translate(5px, 5px); box-shadow: 0 0 0 var(--navy); }
+.btn-block { width: 100%; }
+.btn.outline { background: var(--white); color: var(--blue); border-color: var(--blue); box-shadow: 4px 4px 0 var(--yellow); padding-block: 12px; font-size: .95rem; }
+.btn.outline svg { width: 18px; height: 18px; }
+.btn.outline:hover { background: var(--blue); color: var(--white); box-shadow: 2px 2px 0 var(--yellow); }
+.btn.outline:active { box-shadow: 0 0 0 var(--yellow); transform: translate(4px, 4px); }
+.btn.outline:hover svg { transform: translate(3px, -3px); }
+.btn.is-disabled { background: #e3e9f4; color: #8995ad; border-color: #e3e9f4; box-shadow: none; cursor: not-allowed; }
+.btn.is-disabled svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.btn.is-disabled:hover, .btn.is-disabled:active { transform: none; }
+.btn.is-disabled:hover svg { transform: none; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.hero :focus-visible, .site-header :focus-visible, .entry :focus-visible, .organizer :focus-visible { outline-color: var(--white); }
+
+/* ───────── 共通セクション ───────── */
+.section { position: relative; padding: 104px 0; overflow: hidden; }
+.section > .wrap { position: relative; z-index: 1; }
+@media (max-width: 760px) { .section { padding: 76px 0; } }
+
+/* 背景の大きな中抜き文字(キービジュアルの中抜きFLYに呼応) */
+.ghost {
+  position: absolute; z-index: 0; top: 36px; right: -.04em;
+  font-weight: 900; font-size: clamp(5rem, 21vw, 14rem); line-height: 1; letter-spacing: .02em; white-space: nowrap;
+  color: transparent; -webkit-text-stroke: 1.5px #dde7f6;
+  pointer-events: none; user-select: none;
+}
+
+.sec-title { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 44px; }
+.sec-title .no {
+  font-size: .78rem; font-weight: 900; letter-spacing: .12em; line-height: 1;
+  background: var(--yellow); color: var(--navy); padding: 5px 12px 4px 10px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.sec-title .en { font-weight: 900; font-size: clamp(2.6rem, 11vw, 4.2rem); line-height: 1.05; letter-spacing: .03em; color: var(--blue); }
+.sec-title .ja { display: flex; align-items: center; gap: 12px; font-size: .88rem; font-weight: 700; color: var(--muted); letter-spacing: .16em; }
+.sec-title .ja::before { content: ""; width: 32px; height: 3px; background: var(--yellow); }
+.sec-title.on-blue .en { color: var(--white); }
+.sec-title.on-blue .ja { color: rgba(255,255,255,.88); }
+
+
+/* ───────── ABOUT ───────── */
+.about { padding-top: 72px; }
+.about-grid { display: grid; gap: 48px; align-items: center; }
+.about .lead { font-size: clamp(1.15rem, 4.2vw, 1.35rem); font-weight: 700; line-height: 1.95; letter-spacing: .05em; }
+.about-img { position: relative; margin-right: 12px; }
+.about-img::before {
+  content: ""; position: absolute; inset: 16px -12px -16px 12px; background: var(--yellow);
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+}
+.about-img .frame {
+  position: relative; aspect-ratio: 4 / 3; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, #5d9ef1, var(--blue-deep)); color: var(--white);
+  clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
+}
+.about-img img { width: 100%; height: 100%; object-fit: cover; }
+.about-img .ph { display: flex; flex-direction: column; align-items: center; gap: 8px; font-weight: 900; font-size: 1.4rem; letter-spacing: .3em; }
+.about-img .ph small { font-size: .75rem; letter-spacing: .05em; }
+@media (min-width: 761px) { .about-grid { grid-template-columns: 1fr 1.1fr; gap: 72px; } .about { padding-top: 96px; } }
+
+/* ───────── 開催情報バー ───────── */
+.infobar { background: var(--blue); color: var(--white); }
+.infobar ul { display: grid; padding-block: 10px; }
+.infobar li { display: flex; align-items: center; gap: 18px; padding: 22px 4px; }
+.infobar li + li { border-top: 1px solid rgba(255,255,255,.35); }
+.infobar .ico { width: 38px; height: 38px; flex: none; }
+.infobar .lbl { font-size: .78rem; font-weight: 700; letter-spacing: .1em; opacity: .85; line-height: 1.6; }
+.infobar .val { font-weight: 900; font-size: 1.3rem; line-height: 1.45; }
+.infobar .val small { display: block; font-size: .82rem; font-weight: 500; opacity: .95; margin-top: 2px; }
+.infobar .val small.dow { display: inline; font-size: .95rem; font-weight: 900; margin: 0; }
+@media (min-width: 761px) {
+  .infobar ul { grid-template-columns: repeat(3, 1fr); padding-block: 0; }
+  .infobar li { padding: 32px 22px; gap: 14px; }
+  .infobar li + li { border-top: 0; border-left: 1px solid rgba(255,255,255,.35); }
+  .infobar .ico { width: 32px; height: 32px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .infobar .val { font-size: 1.1rem; }
+  .infobar li { padding-inline: 16px; }
+}
+
+/* ───────── PROGRAM ───────── */
+.timetable { border-top: 2px solid var(--blue); }
+.timetable li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 18px 4px; border-bottom: 1px solid var(--line); align-items: baseline; }
+.timetable time { font-weight: 900; color: var(--blue); font-size: 1.2rem; }
+.timetable span { font-weight: 700; }
+/* Coming soon(控えめに一行だけ) */
+.soon { padding: 18px 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--muted); font-weight: 700; letter-spacing: .14em; }
+
+/* ───────── ENTRY(青地・上下を斜めにカット) ───────── */
+.entry {
+  background: var(--blue); color: var(--white);
+  clip-path: polygon(0 56px, 100% 0, 100% calc(100% - 56px), 0 100%);
+  padding: 150px 0;
+}
+.entry .ghost { -webkit-text-stroke-color: rgba(255,255,255,.16); top: 70px; }
+.entry-grid { display: grid; gap: 40px; align-items: center; }
+@media (min-width: 761px) { .entry-grid { grid-template-columns: 1fr 1fr; gap: 64px; } }
+.entry .lead { font-weight: 700; font-size: 1.1rem; line-height: 1.9; }
+.deadline { margin-top: 30px; }
+.deadline-lbl { font-size: .78rem; font-weight: 900; letter-spacing: .2em; opacity: .9; }
+.deadline-val { font-weight: 900; font-size: clamp(3rem, 13vw, 4.6rem); line-height: 1.05; color: var(--yellow); letter-spacing: .01em; }
+
+.entry-card {
+  position: relative; background: var(--white); color: var(--ink);
+  border-radius: 18px; padding: 34px 26px 28px;
+  box-shadow: 10px 10px 0 var(--navy);
+}
+.entry-card::before { content: ""; position: absolute; left: 26px; top: 0; width: 64px; height: 6px; background: var(--yellow); }
+.entry-card-lbl { display: flex; align-items: center; gap: 10px; font-size: .78rem; font-weight: 900; letter-spacing: .16em; color: var(--blue); margin-bottom: 12px; }
+.entry-card-lbl::before { content: ""; width: 14px; height: 2px; background: currentColor; }
+.entry-card .btn + .entry-card-lbl { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
+.entry-card .btn { padding-inline: 20px; }
+.liaison { font-size: .95rem; line-height: 1.85; }
+.notes { margin-top: 20px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: .84rem; color: var(--muted); }
+.notes li { padding-left: 1.2em; text-indent: -1.2em; }
+.notes li::before { content: "※"; margin-right: .2em; }
+.notes li + li { margin-top: 4px; }
+
+/* ───────── ACCESS ───────── */
+.access-grid { display: grid; gap: 40px; }
+@media (min-width: 761px) { .access-grid { grid-template-columns: 1.15fr 1fr; gap: 60px; align-items: start; } }
+.map { position: relative; aspect-ratio: 4 / 3; margin-right: 12px; }
+.map::before { content: ""; position: absolute; inset: 12px -12px -12px 12px; background: var(--yellow); border-radius: 16px; }
+.map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 16px; background: var(--bg-alt); }
+@media (min-width: 761px) { .map { aspect-ratio: 1 / 1; } }
+.venue b { display: block; font-size: 1.4rem; font-weight: 900; line-height: 1.4; }
+.venue small { font-size: .88rem; color: var(--muted); }
+.routes { margin: 22px 0 30px; border-top: 2px solid var(--blue); }
+.routes li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 2px; border-bottom: 1px solid var(--line); }
+.routes .st { display: flex; flex-direction: column; align-items: flex-start; font-weight: 900; font-size: 1.1rem; line-height: 1.45; }
+.routes .st small { font-size: .74rem; font-weight: 700; color: var(--muted); letter-spacing: .03em; }
+.routes .st em { font-style: normal; font-size: .7rem; font-weight: 700; letter-spacing: .06em; color: var(--blue); background: var(--bg-alt); border-radius: 4px; padding: 1px 7px; margin-top: 4px; }
+.routes .walk { flex: none; font-size: .78rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.routes .walk b { font-size: 2.1rem; font-weight: 900; color: var(--blue); line-height: 1; margin: 0 3px; }
+
+/* ───────── FEEDBACK ───────── */
+.feedback { background: var(--bg-alt); padding: 80px 0; }
+.feedback-inner { display: grid; gap: 8px; }
+.feedback .sec-title { margin-bottom: 20px; }
+@media (min-width: 761px) { .feedback-inner { grid-template-columns: auto 1fr; gap: 80px; align-items: center; } .feedback .sec-title { margin-bottom: 0; } }
+.feedback-note { margin-top: 14px; font-size: .85rem; color: var(--muted); }
+
+/* ───────── ORGANIZER ───────── */
+.organizer { background: var(--blue-deep); color: var(--white); }
+.org-name { display: flex; align-items: center; gap: 18px; font-weight: 900; font-size: 1.25rem; margin-bottom: 26px; }
+.org-name .logo { width: 72px; height: 72px; flex: none; }
+.links { display: flex; flex-wrap: wrap; gap: 12px; }
+.links a {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+  padding: 12px 24px; border: 2px solid var(--white); border-radius: 999px; font-weight: 700;
+  box-shadow: 4px 4px 0 var(--navy);
+  transition: background-color .2s, color .2s, transform .15s var(--ease), box-shadow .15s var(--ease);
+}
+.links svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.links a:hover { background: var(--white); color: var(--blue-deep); transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--navy); }
+
+/* ───────── フッター(最後に題字が黄色く満ちる) ───────── */
+.site-footer { background: var(--navy); color: var(--white); text-align: center; padding: 64px 20px 30px; overflow: hidden; }
+.footer-kv {
+  font-family: var(--font-kv); font-stretch: 125%; font-weight: 900; line-height: 1;
+  font-size: min(calc((100vw - 40px) / 3.25), 220px);
+  color: transparent;
+  /* 薄い下地の上を、黄色が左から満ちていく(枠線なし) */
+  background:
+    linear-gradient(var(--yellow), var(--yellow)) no-repeat 0 0 / 0% 100%,
+    linear-gradient(rgba(255,255,255,.1), rgba(255,255,255,.1));
+  -webkit-background-clip: text; background-clip: text;
+  transition: background-size 1.6s var(--ease-out) .2s;
+  margin-bottom: 28px;
+}
+.footer-kv.in, html:not(.js) .footer-kv { background-size: 100% 100%, auto; }
+.footer-logo { display: block; width: 44px; height: 44px; margin: 0 auto 14px; color: rgba(255,255,255,.85); }
+.copy { font-size: .8rem; letter-spacing: .1em; opacity: .7; }
+
+/* ───────── キーフレーム ───────── */
+@keyframes kvIn { from { opacity: 0; transform: translateY(40px) scale(.97); filter: blur(10px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideL { from { transform: translateX(-120%); } to { transform: none; } }
+@keyframes slideR { from { transform: translateX(120%); } to { transform: none; } }
+@keyframes streak { from { transform: translateY(0); } to { transform: translateY(-3000px); } }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@keyframes cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
+
+/* ───────── スクロール表示(JSが有効なときだけ隠しておく) ───────── */
+/* 題字以外は控えめに:少しだけ浮いて現れる程度 */
+.js .reveal { opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s var(--ease); transition-delay: var(--d, 0s); }
+.js .reveal.in { opacity: 1; transform: none; }
+.js .footer-kv.reveal { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .js .reveal { opacity: 1 !important; transform: none !important; }
+  .footer-kv { background-size: 100% 100%, auto; }
+}
